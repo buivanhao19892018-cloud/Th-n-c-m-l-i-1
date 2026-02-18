@@ -1,0 +1,1526 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>Quản lý Thôn/Xóm • PWA (Offline)</title>
+  <meta name="theme-color" content="#0b1220" />
+  <style>
+    :root{
+      --bg:#07101d; --card:#0b1730; --card2:#0a1427;
+      --text:#e8f0ff; --muted:#a8b7d6; --line:rgba(255,255,255,.10);
+      --good:#32d583; --warn:#fdb022; --bad:#f97066; --brand:#7c3aed;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --r:18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:var(--sans); background:
+        radial-gradient(1000px 700px at 20% -10%, rgba(124,58,237,.25), transparent 60%),
+        radial-gradient(900px 650px at 95% 0%, rgba(50,213,131,.18), transparent 55%),
+        radial-gradient(1100px 800px at 40% 120%, rgba(253,176,34,.14), transparent 60%),
+        var(--bg);
+      color:var(--text);
+    }
+    a{color:inherit}
+    .wrap{max-width:1200px;margin:0 auto;padding:16px}
+    .topbar{
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      position:sticky; top:0; z-index:5; backdrop-filter: blur(10px);
+      background: linear-gradient(to bottom, rgba(7,16,29,.85), rgba(7,16,29,.55));
+      border-bottom:1px solid var(--line);
+      padding:12px 16px;
+    }
+    .brand{display:flex; flex-direction:column; gap:2px}
+    .title{font-weight:800; letter-spacing:.2px}
+    .subtitle{font-size:12px;color:var(--muted)}
+    .actions{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+    button,.btn{
+      appearance:none; border:1px solid var(--line); background:rgba(255,255,255,.04);
+      color:var(--text); border-radius:12px; padding:10px 12px; cursor:pointer;
+      box-shadow:none; transition:.15s transform,.15s background,.15s border;
+      font-weight:700; font-size:13px; line-height:1;
+      display:inline-flex; align-items:center; gap:8px;
+      user-select:none;
+    }
+    button:hover,.btn:hover{background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.18)}
+    button:active,.btn:active{transform:translateY(1px)}
+    .btnPrimary{background:rgba(124,58,237,.22); border-color:rgba(124,58,237,.45)}
+    .btnGood{background:rgba(50,213,131,.16); border-color:rgba(50,213,131,.35)}
+    .btnWarn{background:rgba(253,176,34,.14); border-color:rgba(253,176,34,.32)}
+    .btnBad{background:rgba(249,112,102,.14); border-color:rgba(249,112,102,.35)}
+    .grid{
+      display:grid; grid-template-columns: 280px 1fr; gap:14px;
+      padding:16px 16px 28px;
+    }
+    @media (max-width: 940px){
+      .grid{grid-template-columns:1fr}
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
+      border:1px solid var(--line);
+      border-radius:var(--r);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .card .head{
+      padding:14px 14px 10px;
+      border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .card .head h3{margin:0; font-size:14px}
+    .card .body{padding:14px}
+    .nav{
+      display:flex; flex-direction:column; gap:8px;
+    }
+    .navItem{
+      padding:12px 12px; border-radius:14px; border:1px solid var(--line);
+      background:rgba(255,255,255,.03); cursor:pointer;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .navItem.active{background:rgba(124,58,237,.18); border-color:rgba(124,58,237,.35)}
+    .pill{font-size:12px; color:var(--muted)}
+    .kpiRow{display:grid; grid-template-columns: repeat(3, 1fr); gap:10px}
+    @media (max-width: 600px){ .kpiRow{grid-template-columns: 1fr} }
+    .kpi{
+      border:1px solid var(--line); border-radius:16px;
+      background:rgba(255,255,255,.03); padding:12px;
+    }
+    .kpi .v{font-size:20px; font-weight:900}
+    .kpi .l{font-size:12px;color:var(--muted)}
+    .row{display:grid; grid-template-columns: 1fr 1fr; gap:10px}
+    @media (max-width: 820px){ .row{grid-template-columns:1fr} }
+    label{display:block;font-size:12px;color:var(--muted); margin:0 0 6px}
+    input,select,textarea{
+      width:100%; padding:11px 12px; border-radius:12px;
+      border:1px solid var(--line); background:rgba(0,0,0,.18); color:var(--text);
+      outline:none;
+    }
+    textarea{min-height:92px; resize:vertical}
+    .muted{color:var(--muted)}
+    .sep{height:1px;background:var(--line);margin:12px 0}
+    .table{
+      width:100%; border-collapse:collapse; overflow:hidden;
+      border:1px solid var(--line); border-radius:16px;
+    }
+    .table th,.table td{
+      padding:10px 10px; border-bottom:1px solid var(--line);
+      vertical-align:top; text-align:left; font-size:13px;
+    }
+    .table th{color:var(--muted); font-size:12px; letter-spacing:.2px}
+    .table tr:last-child td{border-bottom:none}
+    .tag{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:4px 8px; border-radius:999px; border:1px solid var(--line);
+      background:rgba(255,255,255,.03); font-size:12px; color:var(--muted);
+      white-space:nowrap;
+    }
+    .mono{font-family:var(--mono)}
+    .flex{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .right{margin-left:auto}
+    .small{font-size:12px}
+    .toast{
+      position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+      background:rgba(10,20,39,.92); border:1px solid var(--line);
+      color:var(--text); padding:10px 12px; border-radius:14px;
+      box-shadow:var(--shadow); display:none; z-index:99;
+      max-width:min(680px,calc(100vw - 28px));
+    }
+    .toast.show{display:block}
+    .modalBack{
+      position:fixed; inset:0; background:rgba(0,0,0,.55);
+      display:none; align-items:center; justify-content:center; padding:16px; z-index:80;
+    }
+    .modalBack.show{display:flex}
+    .modal{max-width:860px; width:100%; border-radius:18px; overflow:hidden}
+    .codebox{
+      width:100%; min-height:220px; font-family:var(--mono);
+      font-size:12px; line-height:1.35;
+    }
+    .hint{font-size:12px;color:var(--muted); margin-top:6px}
+    .danger{color:var(--bad)}
+    .good{color:var(--good)}
+    .warn{color:var(--warn)}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <div class="title">Quản lý Thôn/Xóm • Offline PWA</div>
+      <div class="subtitle">Bảng tin • Sổ hộ dân • Thu/Chi • Phản ánh • Sự kiện (tuỳ chọn) • Export/Import dữ liệu</div>
+    </div>
+    <div class="actions">
+      <button id="btnInstall" class="btnPrimary" style="display:none">📲 Cài app</button>
+      <button id="btnBackup" class="btnGood">⬇️ Xuất dữ liệu</button>
+      <button id="btnRestore" class="btnWarn">⬆️ Nhập dữ liệu</button>
+      <button id="btnReset" class="btnBad">🧨 Reset</button>
+    </div>
+  </div>
+
+  <div class="grid wrap">
+    <!-- Left -->
+    <div class="card">
+      <div class="head">
+        <h3>Menu</h3>
+        <span class="tag" id="appStatus">OFFLINE • LOCAL</span>
+      </div>
+      <div class="body">
+        <div class="nav" id="nav">
+          <div class="navItem active" data-tab="dash">🏠 Tổng quan <span class="pill" id="pillDash">KPI</span></div>
+          <div class="navItem" data-tab="posts">📣 Bảng tin <span class="pill" id="pillPosts">0</span></div>
+          <div class="navItem" data-tab="households">🏡 Sổ hộ dân <span class="pill" id="pillHouseholds">0</span></div>
+          <div class="navItem" data-tab="funds">💰 Quỹ & Thu/Chi <span class="pill" id="pillTx">0</span></div>
+          <div class="navItem" data-tab="issues">🛠️ Phản ánh <span class="pill" id="pillIssues">0</span></div>
+          <div class="navItem" data-tab="events">📅 Sự kiện <span class="pill" id="pillEvents">0</span></div>
+          <div class="navItem" data-tab="settings">⚙️ Cài đặt <span class="pill">v1</span></div>
+        </div>
+
+        <div class="sep"></div>
+        <div class="small muted">
+          ✅ Dùng được ngay trên điện thoại.<br/>
+          ✅ Dữ liệu lưu trong máy (LocalStorage).<br/>
+          ✅ Có Export/Import để chuyển máy / backup.
+        </div>
+      </div>
+    </div>
+
+    <!-- Right -->
+    <div id="view"></div>
+  </div>
+
+  <!-- Modal: backup/restore -->
+  <div class="modalBack" id="modalBack">
+    <div class="card modal">
+      <div class="head">
+        <h3 id="modalTitle">Modal</h3>
+        <div class="flex right">
+          <button id="modalClose">✖ Đóng</button>
+        </div>
+      </div>
+      <div class="body">
+        <div id="modalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ====== Helpers ======
+  const $ = (s, el=document) => el.querySelector(s);
+  const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+  const nowISO = () => new Date().toISOString();
+  const fmtDate = (iso) => {
+    if(!iso) return "";
+    const d = new Date(iso);
+    const pad = n => String(n).padStart(2,"0");
+    return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const vnd = (n) => {
+    const x = Number(n||0);
+    return x.toLocaleString("vi-VN") + " đ";
+  };
+  const uid = () => Math.random().toString(16).slice(2) + "-" + Date.now().toString(16);
+  const toast = (msg) => {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>t.classList.remove("show"), 2200);
+  };
+  const confirmDanger = (msg) => window.confirm(msg);
+
+  // ====== Storage ======
+  const KEY = "thonxom_pwa_v1";
+  const DEFAULT = {
+    meta: {
+      appName: "Quản lý Thôn/Xóm",
+      village: "Thôn / Xóm",
+      updatedAt: nowISO(),
+      createdAt: nowISO(),
+      ownerNote: "Offline • LocalStorage",
+    },
+    posts: [],        // {id,title,content,tag,createdAt,pinned}
+    households: [],   // {id,code,address,headName,phone,hamlet,size,note,createdAt}
+    funds: [          // default funds
+      {id: "fund-general", name:"Quỹ chung", note:"Vệ sinh/đường làng/lễ hội", active:true},
+    ],
+    transactions: [], // {id,type:'thu'|'chi', fundId, amount, dateISO, payer, note, ref, createdAt}
+    issues: [],       // {id,title,content,status,photoNote,createdAt,updatedAt}
+    events: [],       // {id,title,whenISO,place,note,createdAt}
+  };
+
+  function load() {
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(!raw) return structuredClone(DEFAULT);
+      const data = JSON.parse(raw);
+      // shallow normalize
+      return {
+        ...structuredClone(DEFAULT),
+        ...data,
+        meta: {...structuredClone(DEFAULT.meta), ...(data.meta||{})},
+        posts: Array.isArray(data.posts)?data.posts:[],
+        households: Array.isArray(data.households)?data.households:[],
+        funds: Array.isArray(data.funds)&&data.funds.length?data.funds:structuredClone(DEFAULT.funds),
+        transactions: Array.isArray(data.transactions)?data.transactions:[],
+        issues: Array.isArray(data.issues)?data.issues:[],
+        events: Array.isArray(data.events)?data.events:[],
+      };
+    }catch(e){
+      console.error(e);
+      toast("Dữ liệu lỗi. Đã reset về mặc định.");
+      localStorage.removeItem(KEY);
+      return structuredClone(DEFAULT);
+    }
+  }
+  function save() {
+    state.meta.updatedAt = nowISO();
+    localStorage.setItem(KEY, JSON.stringify(state));
+    refreshPills();
+  }
+
+  let state = load();
+
+  // ====== UI: Modal ======
+  function openModal(title, bodyHTML) {
+    $("#modalTitle").textContent = title;
+    $("#modalBody").innerHTML = bodyHTML;
+    $("#modalBack").classList.add("show");
+  }
+  function closeModal() {
+    $("#modalBack").classList.remove("show");
+    $("#modalBody").innerHTML = "";
+  }
+  $("#modalClose").addEventListener("click", closeModal);
+  $("#modalBack").addEventListener("click", (e)=>{ if(e.target.id==="modalBack") closeModal(); });
+
+  // ====== Navigation ======
+  const view = $("#view");
+  let currentTab = "dash";
+
+  function setActiveTab(tab) {
+    currentTab = tab;
+    $$(".navItem").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+    render();
+  }
+  $("#nav").addEventListener("click", (e)=>{
+    const item = e.target.closest(".navItem");
+    if(!item) return;
+    setActiveTab(item.dataset.tab);
+  });
+
+  // ====== Renderers ======
+  function render() {
+    if(currentTab==="dash") return renderDash();
+    if(currentTab==="posts") return renderPosts();
+    if(currentTab==="households") return renderHouseholds();
+    if(currentTab==="funds") return renderFunds();
+    if(currentTab==="issues") return renderIssues();
+    if(currentTab==="events") return renderEvents();
+    if(currentTab==="settings") return renderSettings();
+  }
+
+  function renderDash() {
+    const totals = calcFinance();
+    const latestPost = [...state.posts].sort((a,b)=> (b.pinned?1:0)-(a.pinned?1:0) || (b.createdAt||"").localeCompare(a.createdAt||""))[0];
+    const latestTx = [...state.transactions].sort((a,b)=> (b.dateISO||"").localeCompare(a.dateISO||""))[0];
+    const latestIssue = [...state.issues].sort((a,b)=> (b.createdAt||"").localeCompare(a.createdAt||""))[0];
+
+    view.innerHTML = `
+      <div class="card">
+        <div class="head">
+          <h3>🏠 Tổng quan</h3>
+          <span class="tag">Cập nhật: <span class="mono">${fmtDate(state.meta.updatedAt)}</span></span>
+        </div>
+        <div class="body">
+          <div class="kpiRow">
+            <div class="kpi">
+              <div class="v">${state.households.length}</div>
+              <div class="l">Hộ dân</div>
+            </div>
+            <div class="kpi">
+              <div class="v good">${vnd(totals.thu)}</div>
+              <div class="l">Tổng THU</div>
+            </div>
+            <div class="kpi">
+              <div class="v warn">${vnd(totals.chi)}</div>
+              <div class="l">Tổng CHI</div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="row">
+            <div class="card" style="box-shadow:none">
+              <div class="head"><h3>📣 Gần nhất</h3><span class="tag">${latestPost ? (latestPost.pinned?"📌 Pin":"🕒") : "—"}</span></div>
+              <div class="body">
+                ${latestPost ? `
+                  <div style="font-weight:900; font-size:16px">${esc(latestPost.title)}</div>
+                  <div class="muted small">${fmtDate(latestPost.createdAt)} • <span class="tag">${esc(latestPost.tag||"Thông báo")}</span></div>
+                  <div style="margin-top:10px; white-space:pre-wrap">${esc(latestPost.content||"")}</div>
+                ` : `<div class="muted">Chưa có bài thông báo.</div>`}
+                <div class="sep"></div>
+                <button class="btnPrimary" onclick="App.goto('posts')">+ Đăng thông báo</button>
+              </div>
+            </div>
+
+            <div class="card" style="box-shadow:none">
+              <div class="head"><h3>💰 Tài chính</h3><span class="tag">Số dư: <b>${vnd(totals.balance)}</b></span></div>
+              <div class="body">
+                ${latestTx ? `
+                  <div class="muted small">Giao dịch gần nhất</div>
+                  <div class="flex" style="margin-top:8px">
+                    <span class="tag">${latestTx.type==="thu" ? "✅ THU" : "↘️ CHI"}</span>
+                    <span class="tag">${esc(fundName(latestTx.fundId))}</span>
+                    <span class="tag mono">${fmtDate(latestTx.dateISO)}</span>
+                  </div>
+                  <div style="margin-top:8px; font-weight:900; font-size:18px">${vnd(latestTx.amount)}</div>
+                  <div class="muted small">${esc(latestTx.payer||"")}${latestTx.note ? " • " + esc(latestTx.note) : ""}</div>
+                ` : `<div class="muted">Chưa có thu/chi.</div>`}
+                <div class="sep"></div>
+                <button class="btnPrimary" onclick="App.goto('funds')">+ Thêm thu/chi</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="row">
+            <div class="card" style="box-shadow:none">
+              <div class="head"><h3>🛠️ Phản ánh</h3><span class="tag">${state.issues.filter(i=>i.status!=="Đã xong").length} chưa xong</span></div>
+              <div class="body">
+                ${latestIssue ? `
+                  <div style="font-weight:900">${esc(latestIssue.title)}</div>
+                  <div class="muted small">${fmtDate(latestIssue.createdAt)} • <span class="tag">${esc(latestIssue.status||"Mới")}</span></div>
+                  <div style="margin-top:8px; white-space:pre-wrap">${esc(latestIssue.content||"")}</div>
+                ` : `<div class="muted">Chưa có phản ánh.</div>`}
+                <div class="sep"></div>
+                <button class="btnPrimary" onclick="App.goto('issues')">+ Tạo phản ánh</button>
+              </div>
+            </div>
+
+            <div class="card" style="box-shadow:none">
+              <div class="head"><h3>📅 Sự kiện</h3><span class="tag">${state.events.length} mục</span></div>
+              <div class="body">
+                ${renderUpcomingEventsHTML()}
+                <div class="sep"></div>
+                <button class="btnPrimary" onclick="App.goto('events')">+ Thêm sự kiện</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPosts() {
+    const q = (App._postQ || "").toLowerCase();
+    const items = [...state.posts]
+      .filter(p => !q || (p.title||"").toLowerCase().includes(q) || (p.content||"").toLowerCase().includes(q))
+      .sort((a,b)=> (b.pinned?1:0)-(a.pinned?1:0) || (b.createdAt||"").localeCompare(a.createdAt||""));
+
+    view.innerHTML = `
+      <div class="card">
+        <div class="head">
+          <h3>📣 Bảng tin</h3>
+          <div class="flex">
+            <input id="postSearch" placeholder="Tìm thông báo..." value="${escAttr(App._postQ||"")}" />
+            <button class="btnPrimary" id="btnNewPost">+ Đăng</button>
+          </div>
+        </div>
+        <div class="body">
+          ${renderPostFormHTML()}
+          <div class="sep"></div>
+
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:110px">Trạng thái</th>
+                <th>Tiêu đề</th>
+                <th style="width:180px">Thời gian</th>
+                <th style="width:170px">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.length ? items.map(p => `
+                <tr>
+                  <td>${p.pinned ? `<span class="tag">📌 Pin</span>` : `<span class="tag">🕒</span>`}</td>
+                  <td>
+                    <div style="font-weight:900">${esc(p.title)}</div>
+                    <div class="muted small">
+                      <span class="tag">${esc(p.tag||"Thông báo")}</span>
+                      <span class="muted"> • </span>
+                      <span class="muted">${truncate(p.content||"", 120)}</span>
+                    </div>
+                  </td>
+                  <td class="mono">${fmtDate(p.createdAt)}</td>
+                  <td>
+                    <div class="flex">
+                      <button class="btn" onclick="App.postTogglePin('${p.id}')">${p.pinned ? "Bỏ pin" : "Pin"}</button>
+                      <button class="btnWarn" onclick="App.postEdit('${p.id}')">Sửa</button>
+                      <button class="btnBad" onclick="App.postDelete('${p.id}')">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join("") : `<tr><td colspan="4" class="muted">Chưa có thông báo nào.</td></tr>`}
+            </tbody>
+          </table>
+
+          <div class="sep"></div>
+          <div class="muted small">
+            Mẹo: đăng xong bấm “Chia sẻ Zalo” để phát nhanh vào nhóm thôn.
+          </div>
+        </div>
+      </div>
+    `;
+
+    $("#postSearch").addEventListener("input", (e)=>{ App._postQ = e.target.value; renderPosts(); });
+    $("#btnNewPost").addEventListener("click", ()=>{ App._editingPostId = null; $("#postForm").scrollIntoView({behavior:"smooth"}); });
+    bindPostForm();
+  }
+
+  function renderPostFormHTML() {
+    const editing = App._editingPostId ? state.posts.find(p=>p.id===App._editingPostId) : null;
+    return `
+      <div id="postForm" class="card" style="box-shadow:none">
+        <div class="head">
+          <h3>${editing ? "✏️ Sửa thông báo" : "➕ Đăng thông báo mới"}</h3>
+          <span class="tag">${editing ? "EDIT" : "NEW"}</span>
+        </div>
+        <div class="body">
+          <div class="row">
+            <div>
+              <label>Tiêu đề</label>
+              <input id="p_title" placeholder="VD: Họp thôn 19h thứ 6..." value="${escAttr(editing?.title||"")}" />
+            </div>
+            <div>
+              <label>Nhãn</label>
+              <input id="p_tag" placeholder="VD: Họp dân / Thông báo / Lễ hội..." value="${escAttr(editing?.tag||"Thông báo")}" />
+            </div>
+          </div>
+          <div style="margin-top:10px">
+            <label>Nội dung</label>
+            <textarea id="p_content" placeholder="Viết nội dung chi tiết...">${esc(editing?.content||"")}</textarea>
+          </div>
+          <div class="flex" style="margin-top:10px">
+            <button class="btnPrimary" id="p_save">${editing ? "Lưu sửa" : "Đăng"}</button>
+            <button class="btn" id="p_share">📨 Chia sẻ Zalo</button>
+            ${editing ? `<button class="btnWarn" id="p_cancel">Hủy sửa</button>` : ""}
+            <span class="muted small right">Tự lưu offline • ${editing ? "Giữ ID cũ" : "Tạo ID mới"}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  function bindPostForm() {
+    const editing = App._editingPostId ? state.posts.find(p=>p.id===App._editingPostId) : null;
+    const getPayload = () => ({
+      title: $("#p_title").value.trim(),
+      tag: $("#p_tag").value.trim() || "Thông báo",
+      content: $("#p_content").value.trim(),
+    });
+
+    $("#p_save").addEventListener("click", ()=>{
+      const x = getPayload();
+      if(!x.title) return toast("Nhập tiêu đề trước đã.");
+      if(!x.content) return toast("Nhập nội dung trước đã.");
+      if(editing){
+        editing.title = x.title; editing.tag = x.tag; editing.content = x.content;
+        save(); toast("Đã lưu sửa."); App._editingPostId = null; renderPosts();
+      }else{
+        state.posts.push({id:uid(), ...x, pinned:false, createdAt: nowISO()});
+        save(); toast("Đã đăng thông báo."); renderPosts();
+      }
+    });
+
+    $("#p_share").addEventListener("click", ()=>{
+      const x = getPayload();
+      if(!x.title && !x.content) return toast("Chưa có nội dung để chia sẻ.");
+      const text = `${state.meta.village} • THÔNG BÁO\n\n${x.title}\n\n${x.content}`;
+      shareText(text);
+    });
+
+    const cancel = $("#p_cancel");
+    if(cancel) cancel.addEventListener("click", ()=>{ App._editingPostId=null; renderPosts(); });
+  }
+
+  function renderHouseholds() {
+    const q = (App._hhQ || "").toLowerCase();
+    const items = [...state.households]
+      .filter(h => !q || [h.code,h.address,h.headName,h.phone,h.hamlet,h.note].some(v => (v||"").toLowerCase().includes(q)))
+      .sort((a,b)=> (a.code||"").localeCompare(b.code||""));
+
+    view.innerHTML = `
+      <div class="card">
+        <div class="head">
+          <h3>🏡 Sổ hộ dân</h3>
+          <div class="flex">
+            <input id="hhSearch" placeholder="Tìm hộ (mã, chủ hộ, SĐT, địa chỉ)..." value="${escAttr(App._hhQ||"")}" />
+            <button class="btnPrimary" id="btnNewHH">+ Thêm hộ</button>
+          </div>
+        </div>
+        <div class="body">
+          ${renderHouseholdFormHTML()}
+          <div class="sep"></div>
+
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:92px">Mã</th>
+                <th>Chủ hộ & Địa chỉ</th>
+                <th style="width:120px">SĐT</th>
+                <th style="width:110px">Nhân khẩu</th>
+                <th style="width:170px">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.length ? items.map(h=>`
+                <tr>
+                  <td class="mono">${esc(h.code||"-")}</td>
+                  <td>
+                    <div style="font-weight:900">${esc(h.headName||"-")}</div>
+                    <div class="muted small">${esc(h.address||"")}${h.hamlet? " • "+esc(h.hamlet):""}</div>
+                    ${h.note? `<div class="muted small">📝 ${esc(h.note)}</div>`:""}
+                  </td>
+                  <td class="mono">${esc(h.phone||"-")}</td>
+                  <td>${Number(h.size||0)}</td>
+                  <td>
+                    <div class="flex">
+                      <button class="btnWarn" onclick="App.hhEdit('${h.id}')">Sửa</button>
+                      <button class="btnBad" onclick="App.hhDelete('${h.id}')">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join("") : `<tr><td colspan="5" class="muted">Chưa có hộ nào.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    $("#hhSearch").addEventListener("input", (e)=>{ App._hhQ = e.target.value; renderHouseholds(); });
+    $("#btnNewHH").addEventListener("click", ()=>{ App._editingHHId=null; $("#hhForm").scrollIntoView({behavior:"smooth"}); });
+    bindHouseholdForm();
+  }
+
+  function renderHouseholdFormHTML() {
+    const editing = App._editingHHId ? state.households.find(h=>h.id===App._editingHHId) : null;
+    return `
+      <div id="hhForm" class="card" style="box-shadow:none">
+        <div class="head">
+          <h3>${editing ? "✏️ Sửa hộ" : "➕ Thêm hộ mới"}</h3>
+          <span class="tag">${editing ? "EDIT" : "NEW"}</span>
+        </div>
+        <div class="body">
+          <div class="row">
+            <div>
+              <label>Mã hộ (tự đặt)</label>
+              <input id="h_code" placeholder="VD: CL-023" value="${escAttr(editing?.code||"")}" />
+            </div>
+            <div>
+              <label>Chủ hộ</label>
+              <input id="h_head" placeholder="Họ tên chủ hộ" value="${escAttr(editing?.headName||"")}" />
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:10px">
+            <div>
+              <label>SĐT</label>
+              <input id="h_phone" placeholder="VD: 09xx..." value="${escAttr(editing?.phone||"")}" />
+            </div>
+            <div>
+              <label>Nhân khẩu</label>
+              <input id="h_size" type="number" min="0" placeholder="VD: 4" value="${escAttr(editing?.size||0)}" />
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:10px">
+            <div>
+              <label>Xóm/Đội/Tổ</label>
+              <input id="h_hamlet" placeholder="VD: Xóm 3" value="${escAttr(editing?.hamlet||"")}" />
+            </div>
+            <div>
+              <label>Địa chỉ</label>
+              <input id="h_address" placeholder="VD: Thôn..., xã..., huyện..." value="${escAttr(editing?.address||"")}" />
+            </div>
+          </div>
+
+          <div style="margin-top:10px">
+            <label>Ghi chú</label>
+            <input id="h_note" placeholder="VD: hộ nghèo/cận nghèo, người cao tuổi..." value="${escAttr(editing?.note||"")}" />
+          </div>
+
+          <div class="flex" style="margin-top:10px">
+            <button class="btnPrimary" id="h_save">${editing ? "Lưu sửa" : "Thêm hộ"}</button>
+            ${editing ? `<button class="btnWarn" id="h_cancel">Hủy sửa</button>` : ""}
+            <span class="muted small right">Dữ liệu lưu offline</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindHouseholdForm() {
+    const editing = App._editingHHId ? state.households.find(h=>h.id===App._editingHHId) : null;
+    $("#h_save").addEventListener("click", ()=>{
+      const x = {
+        code: $("#h_code").value.trim(),
+        headName: $("#h_head").value.trim(),
+        phone: $("#h_phone").value.trim(),
+        size: Number($("#h_size").value||0),
+        hamlet: $("#h_hamlet").value.trim(),
+        address: $("#h_address").value.trim(),
+        note: $("#h_note").value.trim(),
+      };
+      if(!x.headName) return toast("Nhập tên chủ hộ.");
+      if(editing){
+        Object.assign(editing, x);
+        save(); toast("Đã lưu sửa hộ."); App._editingHHId=null; renderHouseholds();
+      }else{
+        state.households.push({id:uid(), ...x, createdAt: nowISO()});
+        save(); toast("Đã thêm hộ."); renderHouseholds();
+      }
+    });
+    const cancel = $("#h_cancel");
+    if(cancel) cancel.addEventListener("click", ()=>{ App._editingHHId=null; renderHouseholds(); });
+  }
+
+  function renderFunds() {
+    const totals = calcFinance();
+    const q = (App._txQ || "").toLowerCase();
+    const tx = [...state.transactions]
+      .filter(t => !q || [t.payer,t.note,t.ref,fundName(t.fundId)].some(v => (v||"").toLowerCase().includes(q)))
+      .sort((a,b)=> (b.dateISO||"").localeCompare(a.dateISO||""));
+
+    view.innerHTML = `
+      <div class="card">
+        <div class="head">
+          <h3>💰 Quỹ & Thu/Chi</h3>
+          <span class="tag">Số dư: <b>${vnd(totals.balance)}</b></span>
+        </div>
+        <div class="body">
+          <div class="row">
+            <div class="card" style="box-shadow:none">
+              <div class="head"><h3>➕ Thêm giao dịch</h3><span class="tag">THU/CHI</span></div>
+              <div class="body">
+                <div class="row">
+                  <div>
+                    <label>Loại</label>
+                    <select id="t_type">
+                      <option value="thu">THU</option>
+                      <option value="chi">CHI</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label>Quỹ</label>
+                    <select id="t_fund">${state.funds.filter(f=>f.active!==false).map(f=>`<option value="${escAttr(f.id)}">${esc(f.name)}</option>`).join("")}</select>
+                  </div>
+                </div>
+
+                <div class="row" style="margin-top:10px">
+                  <div>
+                    <label>Số tiền</label>
+                    <input id="t_amount" type="number" min="0" placeholder="VD: 200000" />
+                  </div>
+                  <div>
+                    <label>Thời gian</label>
+                    <input id="t_date" type="datetime-local" />
+                  </div>
+                </div>
+
+                <div style="margin-top:10px">
+                  <label>Người nộp/nhận (tuỳ chọn)</label>
+                  <input id="t_payer" placeholder="VD: Hộ ông A / Nhà văn hoá..." />
+                </div>
+
+                <div style="margin-top:10px">
+                  <label>Nội dung</label>
+                  <input id="t_note" placeholder="VD: Thu quỹ vệ sinh tháng 2 / Chi mua bóng đèn..." />
+                </div>
+
+                <div style="margin-top:10px">
+                  <label>Tham chiếu (biên lai/ảnh ghi chú)</label>
+                  <input id="t_ref" placeholder="VD: Ảnh biên lai #1 / số chứng từ..." />
+                  <div class="hint">Offline: nếu có ảnh, bạn ghi chú “ảnh trong máy” + tên file. (Bản online sau có thể đính kèm thật)</div>
+                </div>
+
+                <div class="flex" style="margin-top:10px">
+                  <button class="btnPrimary" id="t_add">+ Ghi</button>
+                  <button class="btn" id="t_quickExport">⬇️ Xuất tháng</button>
+                  <span class="muted small right">THU/CHI sẽ tự cộng vào báo cáo</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="box-shadow:none">
+              <div class="head"><h3>📊 Báo cáo nhanh</h3><span class="tag">TỔNG</span></div>
+              <div class="body">
+                <div class="kpiRow">
+                  <div class="kpi">
+                    <div class="v good">${vnd(totals.thu)}</div>
+                    <div class="l">Tổng THU</div>
+                  </div>
+                  <div class="kpi">
+                    <div class="v warn">${vnd(totals.chi)}</div>
+                    <div class="l">Tổng CHI</div>
+                  </div>
+                  <div class="kpi">
+                    <div class="v">${vnd(totals.balance)}</div>
+                    <div class="l">Số dư</div>
+                  </div>
+                </div>
+                <div class="sep"></div>
+                <div class="muted small">Theo quỹ:</div>
+                ${renderFundBreakdownHTML()}
+                <div class="sep"></div>
+                <div class="flex">
+                  <button class="btn" id="btnAddFund">+ Thêm quỹ</button>
+                  <button class="btnBad" id="btnCleanTx">Dọn giao dịch (lọc)</button>
+                </div>
+                <div class="hint">“Dọn giao dịch” = xóa theo tháng/loại (an toàn có hỏi lại).</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="flex">
+            <input id="txSearch" placeholder="Tìm thu/chi..." value="${escAttr(App._txQ||"")}" />
+            <span class="tag">Tổng: ${tx.length}</span>
+          </div>
+
+          <div style="margin-top:10px; overflow:auto">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width:90px">Loại</th>
+                  <th style="width:140px">Quỹ</th>
+                  <th style="width:140px">Số tiền</th>
+                  <th style="width:170px">Thời gian</th>
+                  <th>Nội dung</th>
+                  <th style="width:110px">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tx.length ? tx.map(t=>`
+                  <tr>
+                    <td>${t.type==="thu" ? `<span class="tag">✅ THU</span>` : `<span class="tag">↘️ CHI</span>`}</td>
+                    <td><span class="tag">${esc(fundName(t.fundId))}</span></td>
+                    <td style="font-weight:900">${vnd(t.amount)}</td>
+                    <td class="mono">${fmtDate(t.dateISO)}</td>
+                    <td>
+                      <div>${esc(t.note||"-")}</div>
+                      <div class="muted small">${esc(t.payer||"")}${t.ref ? " • " + esc(t.ref) : ""}</div>
+                    </td>
+                    <td>
+                      <button class="btnBad" onclick="App.txDelete('${t.id}')">Xóa</button>
+                    </td>
+                  </tr>
+                `).join("") : `<tr><td colspan="6" class="muted">Chưa có giao dịch.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+    `;
+
+    // default date input now
+    $("#t_date").value = toLocalDatetimeValue(new Date());
+    $("#t_add").addEventListener("click", ()=>{
+      const type = $("#t_type").value;
+      const fundId = $("#t_fund").value;
+      const amount = Number($("#t_amount").value||0);
+      const dateISO = fromLocalDatetimeValue($("#t_date").value) || nowISO();
+      const payer = $("#t_payer").value.trim();
+      const note = $("#t_note").value.trim();
+      const ref = $("#t_ref").value.trim();
+
+      if(!amount || amount<=0) return toast("Nhập số tiền hợp lệ.");
+      if(!note) return toast("Nhập nội dung thu/chi.");
+      state.transactions.push({id:uid(), type, fundId, amount, dateISO, payer, note, ref, createdAt: nowISO()});
+      save(); toast("Đã ghi giao dịch.");
+      renderFunds();
+    });
+
+    $("#txSearch").addEventListener("input", (e)=>{ App._txQ = e.target.value; renderFunds(); });
+
+    $("#btnAddFund").addEventListener("click", ()=>{
+      openModal("➕ Thêm quỹ", `
+        <div class="row">
+          <div>
+            <label>Tên quỹ</label>
+            <input id="m_fundName" placeholder="VD: Quỹ vệ sinh" />
+          </div>
+          <div>
+            <label>Ghi chú</label>
+            <input id="m_fundNote" placeholder="Tuỳ chọn" />
+          </div>
+        </div>
+        <div class="flex" style="margin-top:10px">
+          <button class="btnPrimary" id="m_fundAdd">Thêm</button>
+          <span class="muted small right">Quỹ sẽ xuất hiện trong danh sách THU/CHI</span>
+        </div>
+      `);
+      $("#m_fundAdd").addEventListener("click", ()=>{
+        const name = $("#m_fundName").value.trim();
+        const note = $("#m_fundNote").value.trim();
+        if(!name) return toast("Nhập tên quỹ.");
+        state.funds.push({id:uid(), name, note, active:true});
+        save(); toast("Đã thêm quỹ."); closeModal(); renderFunds();
+      });
+    });
+
+    $("#btnCleanTx").addEventListener("click", ()=>{
+      openModal("🧹 Dọn giao dịch (lọc để xóa)", `
+        <div class="row">
+          <div>
+            <label>Tháng (YYYY-MM) - để trống = tất cả</label>
+            <input id="m_month" placeholder="VD: 2026-02" />
+          </div>
+          <div>
+            <label>Loại</label>
+            <select id="m_type">
+              <option value="">Tất cả</option>
+              <option value="thu">THU</option>
+              <option value="chi">CHI</option>
+            </select>
+          </div>
+        </div>
+        <div class="hint danger">Cẩn thận: thao tác này xóa vĩnh viễn trong máy. Nên “Xuất dữ liệu” trước.</div>
+        <div class="flex" style="margin-top:10px">
+          <button class="btnBad" id="m_doClean">Xóa theo lọc</button>
+          <button class="btn" onclick="App.closeModal()">Hủy</button>
+        </div>
+      `);
+      $("#m_doClean").addEventListener("click", ()=>{
+        const month = ($("#m_month").value||"").trim(); // 'YYYY-MM'
+        const type = $("#m_type").value;
+        const before = state.transactions.length;
+        const filtered = state.transactions.filter(t=>{
+          const okMonth = !month || (t.dateISO||"").slice(0,7) === month;
+          const okType = !type || t.type === type;
+          return !(okMonth && okType);
+        });
+        const removed = before - filtered.length;
+        if(!removed) return toast("Không có giao dịch khớp lọc.");
+        if(!confirmDanger(`Xóa ${removed} giao dịch?`)) return;
+        state.transactions = filtered;
+        save(); toast(`Đã xóa ${removed} giao dịch.`);
+        closeModal(); renderFunds();
+      });
+    });
+
+    $("#t_quickExport").addEventListener("click", ()=>{
+      const month = new Date().toISOString().slice(0,7);
+      const rows = state.transactions
+        .filter(t => (t.dateISO||"").slice(0,7)===month)
+        .sort((a,b)=> (a.dateISO||"").localeCompare(b.dateISO||""));
+      const text = buildCSV(rows);
+      downloadTextFile(`thu-chi_${month}.csv`, text);
+      toast("Đã xuất CSV tháng hiện tại.");
+    });
+
+    $("#t_quickExport").title = "Xuất CSV theo tháng hiện tại";
+  }
+
+  function renderFundBreakdownHTML(){
+    const map = {};
+    state.funds.forEach(f=> map[f.id] = {name:f.name, thu:0, chi:0});
+    state.transactions.forEach(t=>{
+      if(!map[t.fundId]) map[t.fundId] = {name: fundName(t.fundId), thu:0, chi:0};
+      if(t.type==="thu") map[t.fundId].thu += Number(t.amount||0);
+      else map[t.fundId].chi += Number(t.amount||0);
+    });
+    const arr = Object.entries(map).map(([id,v])=>({id,...v, bal:v.thu - v.chi}))
+      .sort((a,b)=> b.bal - a.bal);
+
+    return `
+      <div style="margin-top:10px; display:grid; gap:8px">
+        ${arr.map(x=>`
+          <div class="kpi" style="padding:10px 12px">
+            <div class="flex">
+              <div style="font-weight:900">${esc(x.name)}</div>
+              <div class="right tag">Dư: <b>${vnd(x.bal)}</b></div>
+            </div>
+            <div class="muted small">THU: ${vnd(x.thu)} • CHI: ${vnd(x.chi)}</div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function renderIssues() {
+    const q = (App._issQ || "").toLowerCase();
+    const items = [...state.issues]
+      .filter(i => !q || [i.title,i.content,i.status].some(v => (v||"").toLowerCase().includes(q)))
+      .sort((a,b)=> (b.createdAt||"").localeCompare(a.createdAt||""));
+
+    view.innerHTML = `
+      <div class="card">
+        <div class="head">
+          <h3>🛠️ Phản ánh / Kiến nghị</h3>
+          <div class="flex">
+            <input id="issSearch" placeholder="Tìm phản ánh..." value="${escAttr(App._issQ||"")}" />
+            <button class="btnPrimary" id="btnNewIssue">+ Tạo</button>
+          </div>
+        </div>
+        <div class="body">
+          ${renderIssueFormHTML()}
+          <div class="sep"></div>
+
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:130px">Trạng thái</th>
+                <th>Tiêu đề</th>
+                <th style="width:180px">Tạo lúc</th>
+                <th style="width:190px">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.length ? items.map(i=>`
+                <tr>
+                  <td><span class="tag">${esc(i.status||"Mới")}</span></td>
+                  <td>
+                    <div style="font-weight:900">${esc(i.title)}</div>
+                    <div class="muted small">${truncate(i.content||"", 140)}</div>
+                  </td>
+                  <td class="mono">${fmtDate(i.createdAt)}</td>
+                  <td>
+                    <div class="flex">
+                      <button class="btn" onclick="App.issueStatus('${i.id}','Mới')">Mới</button>
+                      <button class="btnWarn" onclick="App.issueStatus('${i.id}','Đang xử lý')">Xử lý</button>
+                      <button class="btnGood" onclick="App.issueStatus('${i.id}','Đã xong')">Xong</button>
+                      <button class="btnBad" onclick="App.issueDelete('${i.id}')">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join("") : `<tr><td colspan="4" class="muted">Chưa có phản ánh.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    $("#issSearch").addEventListener("input", (e)=>{ App._issQ = e.target.value; renderIssues(); });
+    $("#btnNewIssue").addEventListener("click", ()=>{ $("#issForm").scrollIntoView({behavior:"smooth"}); });
+    bindIssueForm();
+  }
+
+  function renderIssueFormHTML(){
+    return `
+      <div id="issForm" class="card" style="box-shadow:none">
+        <div class="head"><h3>➕ Tạo phản ánh</h3><span class="tag">NEW</span></div>
+        <div class="body">
+          <div class="row">
+            <div>
+              <label>Tiêu đề</label>
+              <input id="i_title" placeholder="VD: Đèn đường hỏng / Rác tồn..." />
+            </div>
+            <div>
+              <label>Ghi chú ảnh (tuỳ chọn)</label>
+              <input id="i_photo" placeholder="VD: ảnh trong máy: den_duong.jpg" />
+            </div>
+          </div>
+          <div style="margin-top:10px">
+            <label>Nội dung</label>
+            <textarea id="i_content" placeholder="Mô tả vị trí, tình trạng, đề xuất xử lý..."></textarea>
+          </div>
+          <div class="flex" style="margin-top:10px">
+            <button class="btnPrimary" id="i_add">+ Tạo</button>
+            <button class="btn" id="i_share">📨 Chia sẻ Zalo</button>
+            <span class="muted small right">Trạng thái mặc định: Mới</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindIssueForm(){
+    $("#i_add").addEventListener("click", ()=>{
+      const title = $("#i_title").value.trim();
+      const content = $("#i_content").value.trim();
+      const photoNote = $("#i_photo").value.trim();
+      if(!title) return toast("Nhập tiêu đề.");
+      if(!content) return toast("Nhập nội dung.");
+      state.issues.push({id:uid(), title, content, photoNote, status:"Mới", createdAt: nowISO(), updatedAt: nowISO()});
+      save(); toast("Đã tạo phản ánh."); renderIssues();
+    });
+    $("#i_share").addEventListener("click", ()=>{
+      const title = $("#i_title").value.trim();
+      const content = $("#i_content").value.trim();
+      if(!title && !content) return toast("Chưa có nội dung để chia sẻ.");
+      const text = `${state.meta.village} • PHẢN ÁNH\n\n${title}\n\n${content}`;
+      shareText(text);
+    });
+  }
+
+  function renderEvents() {
+    const q = (App._evQ || "").toLowerCase();
+    const items = [...state.events]
+      .filter(e => !q || [e.title,e.place,e.note].some(v => (v||"").toLowerCase().includes(q)))
+      .sort((a,b)=> (a.whenISO||"").localeCompare(b.whenISO||""));
+
+    view.innerHTML = `
+      <div class="card">
+        <div class="head">
+          <h3>📅 Sự kiện</h3>
+          <div class="flex">
+            <input id="evSearch" placeholder="Tìm sự kiện..." value="${escAttr(App._evQ||"")}" />
+            <button class="btnPrimary" id="btnAddEv">+ Thêm</button>
+          </div>
+        </div>
+        <div class="body">
+          <div id="evForm" class="card" style="box-shadow:none">
+            <div class="head"><h3>➕ Thêm sự kiện</h3><span class="tag">NEW</span></div>
+            <div class="body">
+              <div class="row">
+                <div>
+                  <label>Tiêu đề</label>
+                  <input id="e_title" placeholder="VD: Họp dân / Lao động công ích..." />
+                </div>
+                <div>
+                  <label>Thời gian</label>
+                  <input id="e_when" type="datetime-local" />
+                </div>
+              </div>
+              <div class="row" style="margin-top:10px">
+                <div>
+                  <label>Địa điểm</label>
+                  <input id="e_place" placeholder="VD: Nhà văn hóa thôn" />
+                </div>
+                <div>
+                  <label>Ghi chú</label>
+                  <input id="e_note" placeholder="VD: Mang theo dụng cụ..." />
+                </div>
+              </div>
+              <div class="flex" style="margin-top:10px">
+                <button class="btnPrimary" id="e_add">+ Lưu</button>
+                <button class="btn" id="e_share">📨 Chia sẻ Zalo</button>
+                <span class="muted small right">Sắp xếp theo thời gian</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:170px">Thời gian</th>
+                <th>Tiêu đề</th>
+                <th style="width:220px">Địa điểm</th>
+                <th style="width:110px">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.length ? items.map(e=>`
+                <tr>
+                  <td class="mono">${fmtDate(e.whenISO)}</td>
+                  <td>
+                    <div style="font-weight:900">${esc(e.title)}</div>
+                    ${e.note ? `<div class="muted small">📝 ${esc(e.note)}</div>` : ""}
+                  </td>
+                  <td>${esc(e.place||"-")}</td>
+                  <td><button class="btnBad" onclick="App.evDelete('${e.id}')">Xóa</button></td>
+                </tr>
+              `).join("") : `<tr><td colspan="4" class="muted">Chưa có sự kiện.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    $("#e_when").value = toLocalDatetimeValue(new Date(Date.now() + 3600*1000));
+    $("#evSearch").addEventListener("input", (e)=>{ App._evQ = e.target.value; renderEvents(); });
+    $("#e_add").addEventListener("click", ()=>{
+      const title = $("#e_title").value.trim();
+      const whenISO = fromLocalDatetimeValue($("#e_when").value) || nowISO();
+      const place = $("#e_place").value.trim();
+      const note = $("#e_note").value.trim();
+      if(!title) return toast("Nhập tiêu đề sự kiện.");
+      state.events.push({id:uid(), title, whenISO, place, note, createdAt: nowISO()});
+      save(); toast("Đã thêm sự kiện."); renderEvents();
+    });
+    $("#e_share").addEventListener("click", ()=>{
+      const title = $("#e_title").value.trim();
+      const whenISO = fromLocalDatetimeValue($("#e_when").value) || nowISO();
+      const place = $("#e_place").value.trim();
+      const note = $("#e_note").value.trim();
+      if(!title) return toast("Nhập tiêu đề rồi chia sẻ.");
+      const text = `${state.meta.village} • SỰ KIỆN\n\n${title}\n🕒 ${fmtDate(whenISO)}\n📍 ${place||"-"}\n${note? "\n"+note : ""}`;
+      shareText(text);
+    });
+  }
+
+  function renderSettings(){
+    view.innerHTML = `
+      <div class="card">
+        <div class="head">
+          <h3>⚙️ Cài đặt</h3>
+          <span class="tag">Offline • v1</span>
+        </div>
+        <div class="body">
+          <div class="row">
+            <div>
+              <label>Tên thôn/xóm hiển thị</label>
+              <input id="s_village" value="${escAttr(state.meta.village||"Thôn / Xóm")}" placeholder="VD: Thôn Cẩm Lợi" />
+              <div class="hint">Dùng cho template chia sẻ Zalo.</div>
+            </div>
+            <div>
+              <label>Tên app</label>
+              <input id="s_appName" value="${escAttr(state.meta.appName||"Quản lý Thôn/Xóm")}" />
+              <div class="hint">Chỉ là nhãn trong dữ liệu.</div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="row">
+            <div class="card" style="box-shadow:none">
+              <div class="head"><h3>🧩 Gợi ý nâng cấp bản ONLINE</h3><span class="tag">Firebase/Supabase</span></div>
+              <div class="body">
+                <div class="muted small">
+                  Khi bạn muốn nhiều người cùng nhập (trưởng thôn/thủ quỹ/tổ trưởng), mình sẽ chuyển sang bản online:
+                  <ul>
+                    <li>Đăng nhập + phân quyền</li>
+                    <li>Đồng bộ dữ liệu real-time</li>
+                    <li>Đính kèm ảnh biên lai thật</li>
+                    <li>Push notification chuẩn PWA</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="card" style="box-shadow:none">
+              <div class="head"><h3>📌 Ghi chú chủ quản</h3><span class="tag">NOTE</span></div>
+              <div class="body">
+                <textarea id="s_ownerNote" class="codebox" placeholder="Ghi chú...">${esc(state.meta.ownerNote||"")}</textarea>
+                <div class="flex" style="margin-top:10px">
+                  <button class="btnPrimary" id="s_save">Lưu cài đặt</button>
+                  <span class="muted small right">Tự lưu trong máy</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="muted small">
+            ✅ Nếu bạn muốn “Cài như app”: dùng Chrome Android → menu (⋮) → “Add to Home screen”. Nút “Cài app” sẽ hiện nếu trình duyệt hỗ trợ sự kiện install.
+          </div>
+        </div>
+      </div>
+    `;
+
+    $("#s_save").addEventListener("click", ()=>{
+      state.meta.village = $("#s_village").value.trim() || "Thôn / Xóm";
+      state.meta.appName = $("#s_appName").value.trim() || "Quản lý Thôn/Xóm";
+      state.meta.ownerNote = $("#s_ownerNote").value.trim();
+      save(); toast("Đã lưu cài đặt.");
+      renderSettings();
+    });
+  }
+
+  // ====== Finance calc ======
+  function calcFinance() {
+    let thu=0, chi=0;
+    for(const t of state.transactions){
+      if(t.type==="thu") thu += Number(t.amount||0);
+      else chi += Number(t.amount||0);
+    }
+    return {thu, chi, balance: thu-chi};
+  }
+  function fundName(id){
+    return state.funds.find(f=>f.id===id)?.name || "Quỹ";
+  }
+
+  // ====== Pills ======
+  function refreshPills(){
+    $("#pillPosts").textContent = state.posts.length;
+    $("#pillHouseholds").textContent = state.households.length;
+    $("#pillTx").textContent = state.transactions.length;
+    $("#pillIssues").textContent = state.issues.length;
+    $("#pillEvents").textContent = state.events.length;
+  }
+
+  // ====== Backup / Restore ======
+  $("#btnBackup").addEventListener("click", ()=>{
+    const payload = JSON.stringify(state, null, 2);
+    openModal("⬇️ Xuất dữ liệu (JSON)", `
+      <div class="muted small">Copy nội dung hoặc bấm “Tải file JSON”.</div>
+      <div class="sep"></div>
+      <textarea class="codebox" id="backupText">${esc(payload)}</textarea>
+      <div class="flex" style="margin-top:10px">
+        <button class="btnPrimary" id="btnDownloadJson">Tải file JSON</button>
+        <button class="btn" id="btnCopyJson">Copy</button>
+        <span class="muted small right">Dùng để backup / chuyển máy</span>
+      </div>
+    `);
+    $("#btnDownloadJson").addEventListener("click", ()=>{
+      const name = `thonxom_backup_${new Date().toISOString().slice(0,10)}.json`;
+      downloadTextFile(name, JSON.stringify(state, null, 2));
+      toast("Đã tải file JSON.");
+    });
+    $("#btnCopyJson").addEventListener("click", async ()=>{
+      const txt = $("#backupText").value;
+      try{ await navigator.clipboard.writeText(txt); toast("Đã copy."); }
+      catch{ toast("Không copy được. Hãy copy thủ công."); }
+    });
+  });
+
+  $("#btnRestore").addEventListener("click", ()=>{
+    openModal("⬆️ Nhập dữ liệu (JSON)", `
+      <div class="muted small warn">
+        Nhập sẽ <b>ghi đè</b> dữ liệu hiện tại. Nên “Xuất dữ liệu” trước.
+      </div>
+      <div class="sep"></div>
+      <textarea class="codebox" id="restoreText" placeholder="Dán JSON backup vào đây..."></textarea>
+      <div class="flex" style="margin-top:10px">
+        <input id="restoreFile" type="file" accept=".json,application/json" />
+        <button class="btnBad" id="btnDoRestore">Nhập & Ghi đè</button>
+      </div>
+      <div class="hint">Bạn có thể chọn file JSON hoặc dán nội dung.</div>
+    `);
+
+    $("#restoreFile").addEventListener("change", async (e)=>{
+      const f = e.target.files?.[0];
+      if(!f) return;
+      const txt = await f.text();
+      $("#restoreText").value = txt;
+    });
+
+    $("#btnDoRestore").addEventListener("click", ()=>{
+      const txt = $("#restoreText").value.trim();
+      if(!txt) return toast("Chưa có JSON.");
+      if(!confirmDanger("Nhập và ghi đè dữ liệu hiện tại?")) return;
+      try{
+        const data = JSON.parse(txt);
+        // simple validate
+        if(!data || typeof data !== "object") throw new Error("Invalid");
+        state = {
+          ...structuredClone(DEFAULT),
+          ...data,
+          meta: {...structuredClone(DEFAULT.meta), ...(data.meta||{}), updatedAt: nowISO()},
+          posts: Array.isArray(data.posts)?data.posts:[],
+          households: Array.isArray(data.households)?data.households:[],
+          funds: Array.isArray(data.funds)&&data.funds.length?data.funds:structuredClone(DEFAULT.funds),
+          transactions: Array.isArray(data.transactions)?data.transactions:[],
+          issues: Array.isArray(data.issues)?data.issues:[],
+          events: Array.isArray(data.events)?data.events:[],
+        };
+        save();
+        closeModal();
+        toast("Nhập dữ liệu thành công.");
+        render();
+      }catch(err){
+        console.error(err);
+        toast("JSON không hợp lệ.");
+      }
+    });
+  });
+
+  $("#btnReset").addEventListener("click", ()=>{
+    if(!confirmDanger("Reset sẽ xóa toàn bộ dữ liệu trong máy. Chắc chắn?")) return;
+    localStorage.removeItem(KEY);
+    state = structuredClone(DEFAULT);
+    save();
+    toast("Đã reset.");
+    setActiveTab("dash");
+  });
+
+  // ====== PWA Install hint ======
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e)=>{
+    e.preventDefault();
+    deferredPrompt = e;
+    $("#btnInstall").style.display = "inline-flex";
+  });
+  $("#btnInstall").addEventListener("click", async ()=>{
+    if(!deferredPrompt) return toast("Trình duyệt chưa hỗ trợ cài.");
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    $("#btnInstall").style.display = "none";
+  });
+
+  // ====== Public App API for onclick ======
+  window.App = {
+    goto: (tab)=> setActiveTab(tab),
+    closeModal: ()=> closeModal(),
+
+    // Posts
+    postTogglePin: (id)=>{
+      const p = state.posts.find(x=>x.id===id); if(!p) return;
+      p.pinned = !p.pinned; save(); toast(p.pinned?"Đã pin.":"Đã bỏ pin."); renderPosts();
+    },
+    postEdit: (id)=>{
+      App._editingPostId = id; renderPosts(); $("#postForm").scrollIntoView({behavior:"smooth"});
+    },
+    postDelete: (id)=>{
+      if(!confirmDanger("Xóa thông báo này?")) return;
+      state.posts = state.posts.filter(p=>p.id!==id);
+      save(); toast("Đã xóa."); renderPosts();
+    },
+
+    // Households
+    hhEdit: (id)=>{
+      App._editingHHId = id; renderHouseholds(); $("#hhForm").scrollIntoView({behavior:"smooth"});
+    },
+    hhDelete: (id)=>{
+      if(!confirmDanger("Xóa hộ này?")) return;
+      state.households = state.households.filter(h=>h.id!==id);
+      save(); toast("Đã xóa."); renderHouseholds();
+    },
+
+    // Transactions
+    txDelete: (id)=>{
+      if(!confirmDanger("Xóa giao dịch này?")) return;
+      state.transactions = state.transactions.filter(t=>t.id!==id);
+      save(); toast("Đã xóa."); renderFunds();
+    },
+
+    // Issues
+    issueStatus: (id, status)=>{
+      const it = state.issues.find(i=>i.id===id); if(!it) return;
+      it.status = status; it.updatedAt = nowISO();
+      save(); toast("Đã cập nhật trạng thái."); renderIssues();
+    },
+    issueDelete: (id)=>{
+      if(!confirmDanger("Xóa phản ánh này?")) return;
+      state.issues = state.issues.filter(i=>i.id!==id);
+      save(); toast("Đã xóa."); renderIssues();
+    },
+
+    // Events
+    evDelete: (id)=>{
+      if(!confirmDanger("Xóa sự kiện này?")) return;
+      state.events = state.events.filter(e=>e.id!==id);
+      save(); toast("Đã xóa."); renderEvents();
+    },
+  };
+
+  // ====== Share ======
+  async function shareText(text){
+    try{
+      if(navigator.share){
+        await navigator.share({text});
+        toast("Đã mở chia sẻ.");
+      }else{
+        await navigator.clipboard.writeText(text);
+        toast("Đã copy. Dán vào Zalo nhé.");
+      }
+    }catch(e){
+      console.warn(e);
+      try{ await navigator.clipboard.writeText(text); toast("Đã copy. Dán vào Zalo nhé."); }
+      catch{ toast("Không chia sẻ/copy được. Copy thủ công."); }
+    }
+  }
+
+  // ====== CSV Export ======
+  function buildCSV(rows){
+    const header = ["type","fund","amount","date","payer","note","ref"];
+    const lines = [header.join(",")];
+    for(const r of rows){
+      const line = [
+        r.type,
+        quoteCSV(fundName(r.fundId)),
+        r.amount,
+        (r.dateISO||""),
+        quoteCSV(r.payer||""),
+        quoteCSV(r.note||""),
+        quoteCSV(r.ref||""),
+      ].join(",");
+      lines.push(line);
+    }
+    return lines.join("\n");
+  }
+  function quoteCSV(s){
+    const x = String(s ?? "");
+    if(/[",\n]/.test(x)) return `"${x.replaceAll('"','""')}"`;
+    return x;
+  }
+
+  // ====== Download file ======
+  function downloadTextFile(filename, text){
+    const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  }
+
+  // ====== Date helpers ======
+  function toLocalDatetimeValue(d){
+    const pad = n => String(n).padStart(2,"0");
+    const yyyy = d.getFullYear();
+    const mm = pad(d.getMonth()+1);
+    const dd = pad(d.getDate());
+    const hh = pad(d.getHours());
+    const mi = pad(d.getMinutes());
+    return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+  }
+  function fromLocalDatetimeValue(v){
+    if(!v) return "";
+    // v: 'YYYY-MM-DDTHH:mm'
+    const d = new Date(v);
+    if(isNaN(d.getTime())) return "";
+    return d.toISOString();
+  }
+
+  // ====== Upcoming events ======
+  function renderUpcomingEventsHTML(){
+    const now = Date.now();
+    const upcoming = [...state.events]
+      .filter(e => new Date(e.whenISO).getTime() >= now - 3600*1000)
+      .sort((a,b)=> (a.whenISO||"").localeCompare(b.whenISO||""))
+      .slice(0,3);
+
+    if(!upcoming.length) return `<div class="muted">Chưa có sự kiện sắp tới.</div>`;
+    return `
+      <div style="display:grid; gap:8px">
+        ${upcoming.map(e=>`
+          <div class="kpi" style="padding:10px 12px">
+            <div style="font-weight:900">${esc(e.title)}</div>
+            <div class="muted small">🕒 ${fmtDate(e.whenISO)} • 📍 ${esc(e.place||"-")}</div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  // ====== Safe text ======
+  function esc(s){
+    return String(s ?? "")
+      .replaceAll("&","&amp;").replaceAll("<","&lt;")
+      .replaceAll(">","&gt;").replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+  function escAttr(s){ return esc(s).replaceAll("\n"," "); }
+  function truncate(s, n){
+    const x = String(s ?? "");
+    return x.length > n ? x.slice(0,n-1)+"…" : x;
+  }
+
+  // ====== init ======
+  refreshPills();
+  render();
+
+})();
+</script>
+
+<!--
+  ✅ GỢI Ý LÊN PWA "CHUẨN" (có icon + offline cache)
+  - Vì bạn muốn “1 file để dán” nên mình để tối giản trong 1 HTML.
+  - Nếu muốn cache offline mạnh + icon: mình sẽ gói thêm manifest.webmanifest + service-worker.js (2 file).
+-->
+</body>
+</html>
